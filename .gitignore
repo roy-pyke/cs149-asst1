@@ -1,0 +1,33 @@
+# macOS / editor noise
+.DS_Store
+.vscode/
+
+# Credentials and local machine setup
+*.pem
+
+# Compiler and build products
+*.o
+*.d
+*.a
+*.so
+*.dylib
+*.dSYM/
+a.out
+**/objs/
+*~
+
+# Program binaries produced by the assignment Makefiles
+prog1_mandelbrot_threads/mandelbrot
+prog2_vecintrin/myexp
+prog3_mandelbrot_ispc/mandelbrot_ispc
+prog4_sqrt/sqrt
+prog5_saxpy/saxpy
+prog6_kmeans/kmeans
+
+# Generated images / run logs
+*.ppm
+prog6_kmeans/*.log
+prog6_kmeans/*.png
+
+# Large local dataset for Program 6
+prog6_kmeans/data.dat
