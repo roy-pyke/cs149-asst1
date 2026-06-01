@@ -1,6 +1,8 @@
 #include <stdio.h>
 #include <thread>
 #include <cstdlib>
+#include <stdexcept>
+#include <iostream>
 
 #include "CycleTimer.h"
 
@@ -29,7 +31,22 @@ extern void mandelbrotSerial(
 //
 // Thread entrypoint.
 void workerThreadStart(WorkerArgs * const args) {
-    for (int row = args->threadId; row < args->height; row += args->numThreads) {
+
+    int height = 0;
+
+    try
+    {
+        if (args->height >= static_cast<unsigned int>(std::numeric_limits<int>::max())){
+            throw std::runtime_error("height is too large\n");
+        }
+        height = static_cast<int>(args->height);
+    }
+    catch(const std::exception& e)
+    {
+        std::cerr << e.what() << '\n';
+    }
+
+    for (int row = args->threadId; row < height; row += args->numThreads) {
         mandelbrotSerial(
             args->x0, args->y0, args->x1, args->y1,
             args->width, args->height,
