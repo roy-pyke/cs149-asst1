@@ -247,8 +247,113 @@ void clampedExpVector(float* values, int* exponents, float* output, int N) {
   // clampedExpSerial() here.
   //
   // Your solution should work for any value of
-  // N and VECTOR_WIDTH, not just when VECTOR_WIDTH divides N
-  //
+  // N and VECTOR_WIDTH, 
+  
+#if 0
+  int size = N / VECTOR_WIDTH + 1;
+  if (N % VECTOR_WIDTH == 0){
+    size --;
+  }
+
+  __cs149_vec_float vectors[size];
+
+  __cs149_mask masks[size];
+
+  __cs149_vec_float results[size];
+
+  __cs149_vec_int exponentsOwn[size];
+
+  for (size_t i = 0; i < size-1; i++)
+  {
+    masks[i] = _cs149_init_ones(VECTOR_WIDTH);
+  }
+
+  if (N % VECTOR_WIDTH != 0)
+  {
+    masks[size-1] = _cs149_init_ones(N % VECTOR_WIDTH);
+  }
+
+  __cs149_mask loadMask[size];
+  std::copy(masks, masks + size, loadMask);
+  
+  __cs149_vec_int oneVec = _cs149_vset_int(1);
+
+  for (size_t i = 0; i < size; i++) 
+  {
+    _cs149_vload_float(vectors[i], values + i * VECTOR_WIDTH, masks[i]);
+    _cs149_vload_int(exponentsOwn[i], exponents + i * VECTOR_WIDTH, masks[i]);
+    _cs149_vload_float(results[i], values + i * VECTOR_WIDTH, masks[i]);
+    _cs149_vsub_int(exponentsOwn[i], exponentsOwn[i], oneVec, masks[i]);
+  }
+
+
+  __cs149_mask oneMask = _cs149_init_ones(VECTOR_WIDTH);
+  __cs149_vec_int zeroVec = _cs149_vset_int(0);
+  __cs149_vec_float boundVec = _cs149_vset_float(9.999999f);
+
+  __cs149_mask zeroExp;
+  for (size_t i = 0; i < size; i++)
+  {
+    _cs149_vgt_int(zeroExp, oneVec, exponentsOwn[i], oneMask);
+    _cs149_vset_float(results[i], 1.0f, zeroExp);
+  }
+  
+
+  for (size_t i = 0; i < size; i++)
+  {
+    while (_cs149_cntbits(masks[i])>0)
+    {
+      _cs149_vgt_int(masks[i], exponentsOwn[i], zeroVec, masks[i]);
+      _cs149_vmult_float(results[i], results[i], vectors[i], masks[i]);
+      _cs149_vsub_int(exponentsOwn[i], exponentsOwn[i], oneVec, masks[i]);
+      __cs149_mask temp;
+      _cs149_vgt_float(temp, results[i], boundVec, oneMask);
+      _cs149_vset_float(results[i], 9.999999f, temp);
+    }
+  }
+  
+  float temp[VECTOR_WIDTH];
+  for (size_t i = 0; i < size; i++)
+  {
+    _cs149_vstore_float(temp, results[i], loadMask[i]);
+    for (size_t j = 0; j < VECTOR_WIDTH; j++)
+    {
+      output[i*VECTOR_WIDTH + j] = temp[j];
+    }
+  }
+#endif
+
+  __cs149_vec_int zeroVec = _cs149_vset_int(0);
+  __cs149_vec_int oneVec = _cs149_vset_int(1);
+  __cs149_vec_float clampVec = _cs149_vset_float(9.999999f);
+
+  for (int i = 0; i < N; i += VECTOR_WIDTH) {
+    int width = min(VECTOR_WIDTH, N - i);
+    __cs149_mask validMask = _cs149_init_ones(width);
+
+    __cs149_vec_float x;
+    __cs149_vec_int remainingExp;
+    __cs149_vec_float result;
+
+    _cs149_vload_float(x, values + i, validMask);
+    _cs149_vload_int(remainingExp, exponents + i, validMask);
+    _cs149_vset_float(result, 1.f, validMask);
+
+    __cs149_mask activeMask = _cs149_init_ones(0);
+    _cs149_vgt_int(activeMask, remainingExp, zeroVec, validMask);
+
+    while (_cs149_cntbits(activeMask) > 0) {
+      _cs149_vmult_float(result, result, x, activeMask);
+      _cs149_vsub_int(remainingExp, remainingExp, oneVec, activeMask);
+      _cs149_vgt_int(activeMask, remainingExp, zeroVec, validMask);
+    }
+
+    __cs149_mask clampMask = _cs149_init_ones(0);
+    _cs149_vgt_float(clampMask, result, clampVec, validMask);
+    _cs149_vset_float(result, 9.999999f, clampMask);
+    _cs149_vstore_float(output + i, result, validMask);
+  }
+  
   
 }
 
@@ -277,4 +382,3 @@ float arraySumVector(float* values, int N) {
 
   return 0.0;
 }
-
